@@ -22,7 +22,6 @@ def _gemini_generate(api_key: str, model: str, user_text: str) -> str:
     body = {
         "contents": [
             {
-                "role": "user",
                 "parts": [{"text": user_text}],
             }
         ],
