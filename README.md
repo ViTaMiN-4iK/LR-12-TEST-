@@ -118,3 +118,4 @@ python -m pytest tests/ -q
 | [PROMPT_LOG.md](PROMPT_LOG.md) | Полный журнал промптов по этапам (формат LR-11) |
 | [PROMPTS_FOR_TESTS.md](PROMPTS_FOR_TESTS.md) | Шаблоны промптов для задания 7 |
 | [CODE_REVIEW.md](CODE_REVIEW.md) | Code review задания 2 |
+# LR-12
