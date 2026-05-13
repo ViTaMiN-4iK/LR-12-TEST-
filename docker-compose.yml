@@ -1,10 +1,11 @@
+# Credentials are read from a project-root .env file (see .env.example). Do not commit real passwords.
 services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: food
-      POSTGRES_PASSWORD: food
-      POSTGRES_DB: fooddelivery
+      POSTGRES_USER: ${POSTGRES_USER:?required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      POSTGRES_DB: ${POSTGRES_DB:-fooddelivery}
     ports:
       - "5432:5432"
     volumes:
@@ -15,8 +16,8 @@ services:
     ports:
       - "8000:8000"
     environment:
-      DATABASE_URL: postgresql+psycopg2://food:food@db:5432/fooddelivery
-      SECRET_KEY: ${SECRET_KEY:-dev-secret-change-in-production-min-32-chars}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@db:5432/${POSTGRES_DB:-fooddelivery}
+      SECRET_KEY: ${SECRET_KEY:?required}
     depends_on:
       - db
 
