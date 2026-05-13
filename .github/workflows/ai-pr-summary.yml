@@ -29,6 +29,9 @@ jobs:
       - name: Summarize and comment
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # Optional repo variables: GEMINI_MODEL, GEMINI_MAX_DIFF_CHARS (see script docstring; defaults: gemini-2.5-flash-lite, 24000)
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          GEMINI_MAX_DIFF_CHARS: ${{ vars.GEMINI_MAX_DIFF_CHARS }}
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_EVENT_PATH: ${{ github.event_path }}
           PR_DIFF_FILE: pr.diff
