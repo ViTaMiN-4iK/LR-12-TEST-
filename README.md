@@ -79,9 +79,7 @@ python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 docker compose up --build
 ```
 
-Создайте в **корне репозитория** файл `.env` (можно скопировать из `.env.example`) и задайте переменные **`POSTGRES_USER`**, **`POSTGRES_PASSWORD`**, **`SECRET_KEY`** — без них `docker compose` завершится с ошибкой подстановки (так в репозитории не хранятся реальные пароли, и сканеры вроде GitGuardian не ругаются на «Generic Password» в `docker-compose.yml`).
-
-Переменная `SECRET_KEY` для сервиса `api` задаётся только через `.env` (или экспорт в оболочке перед `docker compose`).
+Создайте в **корне репозитория** файл `.env` по образцу [`.env.example`](.env.example): для Docker нужны **`POSTGRES_USER`**, **`POSTGRES_DB`**, **`POSTGRES_PASSWORD`**, строка **`DATABASE_URL`** (хост `db` внутри compose-сети) и **`SECRET_KEY`**. В [`docker-compose.yml`](docker-compose.yml) для сервисов указан только **`env_file: .env`** — в репозитории нет строк вида `POSTGRES_PASSWORD: …`, на которые чаще всего ругаются сканеры секретов.
 
 ## Тесты и покрытие
 
