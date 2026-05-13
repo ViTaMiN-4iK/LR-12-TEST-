@@ -61,6 +61,17 @@ def _gemini_generate_once(api_key: str, model: str, user_text: str) -> str:
     return parts[0]["text"].strip()
 
 
+def _gemini_transient_http(code: int) -> bool:
+    """429 = quota; 5xx / 503 = temporary overload (retry with backoff)."""
+    return code == 429 or code in (500, 502, 503, 504)
+
+
+def _gemini_backoff_sec(attempt_index: int, err_body: str, http_code: int) -> float:
+    if http_code == 429:
+        return _parse_retry_delay_sec(err_body) or (15.0 * (attempt_index + 1))
+    return min(60.0, 5.0 * (2**attempt_index))
+
+
 def _gemini_generate_with_retries(api_key: str, model: str, user_text: str, attempts: int = 5) -> str:
     last_err = ""
     for i in range(attempts):
@@ -69,12 +80,16 @@ def _gemini_generate_with_retries(api_key: str, model: str, user_text: str, atte
         except urllib.error.HTTPError as e:
             err = e.read().decode("utf-8", errors="replace")
             last_err = err
-            if e.code != 429:
+            if not _gemini_transient_http(e.code):
                 raise
-            wait = _parse_retry_delay_sec(err) or (15.0 * (i + 1))
-            print(f"Gemini 429 rate limit, sleeping {wait:.1f}s before retry {i + 1}/{attempts}", file=sys.stderr)
+            wait = _gemini_backoff_sec(i, err, e.code)
+            label = "429 rate limit" if e.code == 429 else f"HTTP {e.code} (transient)"
+            print(f"Gemini {label}, sleeping {wait:.1f}s before retry {i + 1}/{attempts}", file=sys.stderr)
             time.sleep(wait)
-    raise RuntimeError(f"Gemini still rate-limited after {attempts} attempts: {last_err[:1500]}")
+    raise RuntimeError(f"Gemini failed after {attempts} attempts: {last_err[:1500]}")
+
+
+_GH_COMMENT_RETRYABLE = (408, 429, 500, 502, 503, 504)
 
 
 def main() -> None:
@@ -119,18 +134,25 @@ def main() -> None:
 
     if pr_number and token and repo:
         url = f"https://api.github.com/repos/{repo}/issues/{pr_number}/comments"
-        cr = urllib.request.Request(
-            url,
-            data=json.dumps({"body": comment}).encode("utf-8"),
-            headers={
-                "Authorization": f"Bearer {token}",
-                "Accept": "application/vnd.github+json",
-                "X-GitHub-Api-Version": "2022-11-28",
-            },
-            method="POST",
-        )
-        with urllib.request.urlopen(cr, timeout=60) as r2:
-            print("Posted comment:", r2.status)
+        body = json.dumps({"body": comment}).encode("utf-8")
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+        }
+        for attempt in range(5):
+            cr = urllib.request.Request(url, data=body, headers=headers, method="POST")
+            try:
+                with urllib.request.urlopen(cr, timeout=60) as r2:
+                    print("Posted comment:", r2.status)
+                break
+            except urllib.error.HTTPError as e:
+                err = e.read().decode("utf-8", errors="replace")
+                if e.code not in _GH_COMMENT_RETRYABLE or attempt == 4:
+                    raise
+                wait = min(30.0, 3.0 * (2**attempt))
+                print(f"GitHub comment HTTP {e.code}, retry in {wait:.1f}s: {err[:300]}", file=sys.stderr)
+                time.sleep(wait)
     else:
         print("Would post comment (missing token/repo/pr):\n", comment[:500])
 

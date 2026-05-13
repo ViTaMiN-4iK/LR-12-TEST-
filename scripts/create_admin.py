@@ -14,7 +14,10 @@ from app.security import hash_password
 
 def main() -> None:
     email = os.environ.get("ADMIN_EMAIL", "admin@example.com").strip().lower()
-    password = os.environ.get("ADMIN_PASSWORD", "change-me-admin-12")
+    password = (os.environ.get("ADMIN_PASSWORD") or "").strip()
+    if not password:
+        print("ADMIN_PASSWORD must be set in the environment.", file=sys.stderr)
+        sys.exit(1)
     db: Session = SessionLocal()
     try:
         if db.query(User).filter(User.email == email).first():

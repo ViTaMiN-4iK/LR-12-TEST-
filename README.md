@@ -65,6 +65,7 @@ python -m pip install -r requirements.txt
 copy .env.example .env
 # при необходимости отредактируйте .env (SECRET_KEY, DATABASE_URL)
 python -m alembic upgrade head
+$env:ADMIN_PASSWORD="your-secure-admin-password"
 python scripts\create_admin.py
 python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
@@ -78,7 +79,9 @@ python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 docker compose up --build
 ```
 
-Переменная `SECRET_KEY` для сервиса `api` задаётся в `docker-compose.yml` или через `.env` уровня compose.
+Создайте в **корне репозитория** файл `.env` (можно скопировать из `.env.example`) и задайте переменные **`POSTGRES_USER`**, **`POSTGRES_PASSWORD`**, **`SECRET_KEY`** — без них `docker compose` завершится с ошибкой подстановки (так в репозитории не хранятся реальные пароли, и сканеры вроде GitGuardian не ругаются на «Generic Password» в `docker-compose.yml`).
+
+Переменная `SECRET_KEY` для сервиса `api` задаётся только через `.env` (или экспорт в оболочке перед `docker compose`).
 
 ## Тесты и покрытие
 
@@ -103,6 +106,10 @@ python -m pytest tests/ -q
 - В **Settings → Variables → Actions** при желании задайте **`GEMINI_MODEL`** (переопределит значение по умолчанию в скрипте). Список имён моделей: [Gemini models](https://ai.google.dev/gemini-api/docs/models). Примеры для экономии квоты: `gemini-2.5-flash-lite` (по умолчанию в коде), `gemini-3.1-flash-lite`, `gemini-3.1-flash-lite-preview` — если конкретное имя не находится, замените на актуальное из консоли AI Studio.
 - Уменьшить объём текста в запросе: переменная **`GEMINI_MAX_DIFF_CHARS`** (по умолчанию `24000`).
 - Проверить квоту в [Google AI Studio](https://aistudio.google.com/) / при необходимости включить платный тариф.
+
+### Если workflow падает с HTTP 502 / 503 / 504
+
+Обычно это **временная перегрузка** API Google или GitHub. В скрипте включены повторы с паузой; чаще всего помогает **Re-run failed jobs** через минуту.
 
 Предупреждение в логе про **Node.js 20** у `actions/checkout` — это плановая депрекация раннера GitHub, к падению шага с Gemini не относится.
 
